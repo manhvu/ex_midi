@@ -4,18 +4,25 @@ defmodule ExMidiMessageTest do
   alias ExMidi.MidiMessage
 
   describe "new/2" do
-    test "creates note_on message with 1-based channel" do
-      msg = MidiMessage.new(:note_on, channel: 1, pitch: 60, velocity: 100)
+    test "creates note_on with correct fields" do
+      msg = MidiMessage.new(:note_on, channel: 1, note: 60, velocity: 100)
       assert msg.type == :note_on
-      # Channel stored 0-based internally
+      assert msg.channel == 0
+      assert msg.note == 60
+      assert msg.velocity == 100
+    end
+
+    test "stores channel as 0-based internally" do
+      msg = MidiMessage.new(:note_on, channel: 5, note: 60, velocity: 100)
+      assert msg.channel == 4
+    end
+
+    test "defaults" do
+      msg = MidiMessage.new(:note_on)
       assert msg.channel == 0
       assert msg.note == 0
       assert msg.velocity == 64
-    end
-
-    test "stores channel as 0-based" do
-      msg = MidiMessage.new(:note_on, channel: 5, pitch: 60, velocity: 100)
-      assert msg.channel == 4
+      assert msg.time == 0
     end
 
     test "creates cc message" do
@@ -34,12 +41,12 @@ defmodule ExMidiMessageTest do
 
   describe "to_bytes/1" do
     test "encodes note_on" do
-      msg = MidiMessage.new(:note_on, channel: 1, pitch: 60, velocity: 100)
+      msg = MidiMessage.new(:note_on, channel: 1, note: 60, velocity: 100)
       assert MidiMessage.to_bytes(msg) == <<144, 60, 100>>
     end
 
     test "encodes note_off" do
-      msg = MidiMessage.new(:note_off, channel: 1, pitch: 60, velocity: 64)
+      msg = MidiMessage.new(:note_off, channel: 1, note: 60, velocity: 64)
       assert MidiMessage.to_bytes(msg) == <<128, 60, 64>>
     end
 
@@ -63,7 +70,7 @@ defmodule ExMidiMessageTest do
       assert MidiMessage.to_bytes(msg) == <<0xF0, 0x41, 0x10, 0xF7>>
     end
 
-    test "encodes realtime messages" do
+    test "encodes realtime" do
       assert MidiMessage.to_bytes(MidiMessage.new(:clock)) == <<0xF8>>
       assert MidiMessage.to_bytes(MidiMessage.new(:rt_start)) == <<0xFA>>
       assert MidiMessage.to_bytes(MidiMessage.new(:continue)) == <<0xFB>>
@@ -75,14 +82,14 @@ defmodule ExMidiMessageTest do
 
   describe "to_hex/1" do
     test "encodes note_on to hex" do
-      msg = MidiMessage.new(:note_on, channel: 1, pitch: 60, velocity: 100)
+      msg = MidiMessage.new(:note_on, channel: 1, note: 60, velocity: 100)
       assert MidiMessage.to_hex(msg) == "90 3C 64"
     end
   end
 
   describe "to_string/1" do
     test "formats note_on with channel" do
-      msg = MidiMessage.new(:note_on, channel: 2, pitch: 60, velocity: 100)
+      msg = MidiMessage.new(:note_on, channel: 2, note: 60, velocity: 100)
       str = MidiMessage.to_string(msg)
       assert str =~ "note_on"
       assert str =~ "channel=2"
@@ -91,10 +98,11 @@ defmodule ExMidiMessageTest do
 
   describe "to_map/1" do
     test "returns map" do
-      msg = MidiMessage.new(:note_on, channel: 1, pitch: 60, velocity: 100)
+      msg = MidiMessage.new(:note_on, channel: 1, note: 60, velocity: 100)
       map = MidiMessage.to_map(msg)
       assert map.type == :note_on
       assert map.channel == 0
+      assert map.note == 60
     end
   end
 
@@ -126,29 +134,30 @@ defmodule ExMidiMessageTest do
 
   describe "copy/2" do
     test "copies with channel override" do
-      msg = MidiMessage.new(:note_on, channel: 1, pitch: 60, velocity: 100)
+      msg = MidiMessage.new(:note_on, channel: 1, note: 60, velocity: 100)
       msg2 = MidiMessage.copy(msg, channel: 2)
       assert msg2.channel == 1
+      assert msg2.note == 60
     end
 
-    test "copies with pitch override" do
-      msg = MidiMessage.new(:note_on, channel: 1, pitch: 60, velocity: 100)
-      msg2 = MidiMessage.copy(msg, pitch: 64)
-      assert msg2.pitch == 64
+    test "copies with note override" do
+      msg = MidiMessage.new(:note_on, channel: 1, note: 60, velocity: 100)
+      msg2 = MidiMessage.copy(msg, note: 64)
+      assert msg2.note == 64
       assert msg2.channel == 0
     end
   end
 
   describe "is_cc/2" do
-    test "returns true for cc messages" do
+    test "returns true for cc" do
       msg = MidiMessage.new(:cc, control: 7, value: 100)
-      assert MidiMessage.is_cc(msg)
+      assert MidiMessage.is_cc(msg, nil)
       assert MidiMessage.is_cc(msg, 7)
       refute MidiMessage.is_cc(msg, 8)
     end
 
     test "returns false for non-cc" do
-      msg = MidiMessage.new(:note_on, pitch: 60, velocity: 100)
+      msg = MidiMessage.new(:note_on, note: 60, velocity: 100)
       refute MidiMessage.is_cc(msg, nil)
     end
   end
@@ -160,7 +169,7 @@ defmodule ExMidiMessageTest do
     end
 
     test "returns false for non-realtime" do
-      refute MidiMessage.is_realtime(MidiMessage.new(:note_on, pitch: 60, velocity: 100))
+      refute MidiMessage.is_realtime(MidiMessage.new(:note_on, note: 60, velocity: 100))
     end
   end
 end

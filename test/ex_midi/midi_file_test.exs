@@ -10,15 +10,17 @@ defmodule ExMidi.MidiFileTest do
       midi =
         {:midi_file, 1, 480,
          [
-           {:track, [
-             {:on, 0, [0, 60, 100]},
-             {:off, 100, [0, 60, 0]},
-             {:track_end, 0, []}
-           ]},
-           {:track, [
-             {:controller, 0, [0, 7, 100]},
-             {:track_end, 0, []}
-           ]}
+           {:track,
+            [
+              {:on, 0, [0, 60, 100]},
+              {:off, 100, [0, 60, 0]},
+              {:track_end, 0, []}
+            ]},
+           {:track,
+            [
+              {:controller, 0, [0, 7, 100]},
+              {:track_end, 0, []}
+            ]}
          ]}
 
       assert :ok = MidiFile.write(midi, path)
@@ -45,11 +47,12 @@ defmodule ExMidi.MidiFileTest do
       midi =
         {:midi_file, 0, 96,
          [
-           {:track, [
-             {:on, 0, [0, 60, 100]},
-             {:off, 48, [0, 60, 0]},
-             {:track_end, 0, []}
-           ]}
+           {:track,
+            [
+              {:on, 0, [0, 60, 100]},
+              {:off, 48, [0, 60, 0]},
+              {:track_end, 0, []}
+            ]}
          ]}
 
       assert :ok = MidiFile.write(midi, path)
@@ -60,7 +63,9 @@ defmodule ExMidi.MidiFileTest do
   end
 
   test "tracks/1 returns tracks" do
-    midi = {:midi_file, 1, 480, [{:track, [{:track_end, 0, []}]}, {:track, [{:track_end, 0, []}]}]}
+    midi =
+      {:midi_file, 1, 480, [{:track, [{:track_end, 0, []}]}, {:track, [{:track_end, 0, []}]}]}
+
     assert length(MidiFile.tracks(midi)) == 2
   end
 
@@ -73,30 +78,35 @@ defmodule ExMidi.MidiFileTest do
   end
 
   test "track_length/1 returns longest track length" do
-    midi = {:midi_file, 1, 480, [
-      {:track, [{:on, 0, [0, 60, 100]}, {:off, 100, [0, 60, 0]}, {:track_end, 0, []}]},
-      {:track, [{:on, 0, [0, 64, 80]}, {:off, 200, [0, 64, 0]}, {:track_end, 0, []}]}
-    ]}
+    midi =
+      {:midi_file, 1, 480,
+       [
+         {:track, [{:on, 0, [0, 60, 100]}, {:off, 100, [0, 60, 0]}, {:track_end, 0, []}]},
+         {:track, [{:on, 0, [0, 64, 80]}, {:off, 200, [0, 64, 0]}, {:track_end, 0, []}]}
+       ]}
+
     assert MidiFile.track_length(midi) == 200
   end
 
   test "play/1 yields messages from all tracks" do
-    midi = {:midi_file, 1, 480, [
-      {:track, [{:on, 0, [0, 60, 100]}, {:off, 100, [0, 60, 0]}, {:track_end, 0, []}]},
-      {:track, [{:controller, 50, [0, 7, 100]}, {:track_end, 0, []}]}
-    ]}
+    midi =
+      {:midi_file, 1, 480,
+       [
+         {:track, [{:on, 0, [0, 60, 100]}, {:off, 100, [0, 60, 0]}, {:track_end, 0, []}]},
+         {:track, [{:controller, 50, [0, 7, 100]}, {:track_end, 0, []}]}
+       ]}
 
     messages = Enum.to_list(MidiFile.play(midi))
     assert length(messages) >= 2
 
     assert Enum.any?(messages, fn
-      {:midi, {:note_on, [channel: 1, pitch: 60, velocity: 100, time: 0]}} -> true
-      _ -> false
-    end)
+             {:midi, {:note_on, [channel: 1, pitch: 60, velocity: 100, time: 0]}} -> true
+             _ -> false
+           end)
 
     assert Enum.any?(messages, fn
-      {:midi, {:cc, [channel: 1, control: 7, value: 100, time: 50]}} -> true
-      _ -> false
-    end)
+             {:midi, {:cc, [channel: 1, control: 7, value: 100, time: 50]}} -> true
+             _ -> false
+           end)
   end
 end

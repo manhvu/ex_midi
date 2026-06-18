@@ -22,11 +22,12 @@ defmodule ExMidi.MidiParserTest do
 
   test "parse running status" do
     parser = MidiParser.new()
-    parser = MidiParser.feed_bytes(parser, [144, 60, 100, 64, 90])
+    parser = MidiParser.feed_bytes(parser, [144, 60, 100, 0x50, 90])
     {msg1, parser} = MidiParser.parse(parser)
-    {msg2, _} = MidiParser.parse(parser)
     assert msg1 == {:midi, {:note_on, [channel: 1, pitch: 60, velocity: 100]}}
-    assert msg2 == {:midi, {:note_on, [channel: 1, pitch: 64, velocity: 90]}}
+    assert MidiParser.pending(parser) == 1
+    {msg2, _} = MidiParser.parse(parser)
+    assert msg2 == {:midi, {:note_on, [channel: 1, pitch: 80, velocity: 90]}}
   end
 
   test "parse realtime messages" do
@@ -80,14 +81,31 @@ defmodule ExMidi.MidiParserTest do
     # 500000 microseconds per quarter note = 0x07A120
     parser = MidiParser.feed_bytes(parser, [0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20])
     {msg, _} = MidiParser.parse(parser)
-    assert msg == {:midi, {:tempo_bpm, 500000}}
+    assert msg == {:midi, {:tempo_bpm, 500_000}}
   end
 
   test "parse sysex" do
     parser = MidiParser.new()
-    parser = MidiParser.feed_bytes(parser, [0xF0, 0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7F, 0x00, 0x41, 0xF7])
+
+    parser =
+      MidiParser.feed_bytes(parser, [
+        0xF0,
+        0x41,
+        0x10,
+        0x42,
+        0x12,
+        0x40,
+        0x00,
+        0x7F,
+        0x00,
+        0x41,
+        0xF7
+      ])
+
     {msg, _} = MidiParser.parse(parser)
-    assert {:midi, {:sys_ex, [0xF0, 0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7F, 0x00, 0x41, 0xF7]}} = msg
+
+    assert {:midi, {:sys_ex, [0xF0, 0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7F, 0x00, 0x41, 0xF7]}} =
+             msg
   end
 
   test "flush returns all pending messages" do

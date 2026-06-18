@@ -20,17 +20,19 @@ defmodule ExMidi.MidiSyx do
 
           parser =
             if binary_part(data, 0, 1) == <<0xF0>> do
-              # Binary format
+              # Binary format — feed all bytes
               ExMidi.MidiParser.feed_bytes(parser, :binary.bin_to_list(data))
             else
               # Text format — parse hex
               text = to_string(data)
               hex_string = String.replace(text, ~r/\s/, "")
+
               bytes =
                 for <<h::binary-size(2) <- hex_string>> do
                   {val, _} = Integer.parse(h, 16)
                   val
                 end
+
               ExMidi.MidiParser.feed_bytes(parser, bytes)
             end
 
@@ -46,17 +48,23 @@ defmodule ExMidi.MidiSyx do
   @doc "Write sysex messages to a SYX file."
   def write_file(path, messages, opts \\ []) do
     plaintext = Keyword.get(opts, :plaintext, false)
-    sysex_msgs = for {@midi, {:sys_ex, data}} <- messages, do: data
+    sysex_data = for {@midi, {:sys_ex, data}} <- messages, do: data
 
     if plaintext do
       content =
-        Enum.map_join(sysex_msgs, "\n", fn data ->
-          data |> Enum.map_join(" ", &String.pad_leading("#{&1}", 2, "0"))
+        Enum.map_join(sysex_data, "\n", fn data ->
+          hex = data |> Enum.map_join(" ", &String.pad_leading(Integer.to_string(&1, 16), 2, "0"))
+          "F0 #{hex} F7"
         end)
 
       File.write(path, content <> "\n")
     else
-      content = Enum.map(sysex_msgs, fn data -> Enum.reduce(data, <<>>, fn b, acc -> acc <> <<(b &&& 0x7F)>> end) end)
+      # Binary format: wrap each sysex data with F0...F7
+      content =
+        Enum.map(sysex_data, fn data ->
+          Enum.reduce(data, <<0xF0>>, fn b, acc -> acc <> <<b &&& 0xFF>> end) <> <<0xF7>>
+        end)
+
       File.write(path, content)
     end
   end

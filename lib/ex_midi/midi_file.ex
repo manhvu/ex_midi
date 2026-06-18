@@ -145,7 +145,8 @@ defmodule ExMidi.MidiFile do
       new_abs_time = abs_time + dt
 
       # Update the track position
-      new_track_positions = List.replace_at(track_positions, best_idx, {events, pos + 1, new_abs_time})
+      new_track_positions =
+        List.replace_at(track_positions, best_idx, {events, pos + 1, new_abs_time})
 
       msg = build_playback_message(name, dt, values)
       {[msg], {new_track_positions, new_abs_time, false}}
@@ -313,22 +314,54 @@ defmodule ExMidi.MidiFile do
 
     event =
       case type do
-        @meta_seq_num -> {:seq_num, dt, [data]}
-        @meta_text -> {:text, dt, :binary.bin_to_list(data)}
-        @meta_copyright -> {:copyright, dt, :binary.bin_to_list(data)}
-        @meta_seq_name -> {:seq_name, dt, :binary.bin_to_list(data)}
-        @meta_instrument -> {:instrument, dt, :binary.bin_to_list(data)}
-        @meta_lyric -> {:lyric, dt, :binary.bin_to_list(data)}
-        @meta_marker -> {:marker, dt, :binary.bin_to_list(data)}
-        @meta_cue -> {:cue, dt, :binary.bin_to_list(data)}
-        @meta_midi_chan_prefix -> {:midi_chan_prefix, dt, [data]}
-        @meta_set_tempo -> <<b0, b1, b2>> = data; {:tempo, dt, [(b0 <<< 16) + (b1 <<< 8) + b2]}
-        @meta_smpte -> {:smpte, dt, [data]}
-        @meta_time_sig -> {:time_signature, dt, [data]}
-        @meta_key_sig -> {:key_signature, dt, [data]}
-        @meta_sequencer_specific -> {:sequencer_specific, dt, [data]}
-        @meta_track_end -> {:track_end, dt, []}
-        _ -> {:unknown_meta, dt, [type, data]}
+        @meta_seq_num ->
+          {:seq_num, dt, [data]}
+
+        @meta_text ->
+          {:text, dt, :binary.bin_to_list(data)}
+
+        @meta_copyright ->
+          {:copyright, dt, :binary.bin_to_list(data)}
+
+        @meta_seq_name ->
+          {:seq_name, dt, :binary.bin_to_list(data)}
+
+        @meta_instrument ->
+          {:instrument, dt, :binary.bin_to_list(data)}
+
+        @meta_lyric ->
+          {:lyric, dt, :binary.bin_to_list(data)}
+
+        @meta_marker ->
+          {:marker, dt, :binary.bin_to_list(data)}
+
+        @meta_cue ->
+          {:cue, dt, :binary.bin_to_list(data)}
+
+        @meta_midi_chan_prefix ->
+          {:midi_chan_prefix, dt, [data]}
+
+        @meta_set_tempo ->
+          <<b0, b1, b2>> = data
+          {:tempo, dt, [(b0 <<< 16) + (b1 <<< 8) + b2]}
+
+        @meta_smpte ->
+          {:smpte, dt, [data]}
+
+        @meta_time_sig ->
+          {:time_signature, dt, [data]}
+
+        @meta_key_sig ->
+          {:key_signature, dt, [data]}
+
+        @meta_sequencer_specific ->
+          {:sequencer_specific, dt, [data]}
+
+        @meta_track_end ->
+          {:track_end, dt, []}
+
+        _ ->
+          {:unknown_meta, dt, [type, data]}
       end
 
     {event, total_length}
@@ -368,7 +401,9 @@ defmodule ExMidi.MidiFile do
   defp read_var_len(<<0::1, b0::7, _::24>>), do: [b0, 1]
   defp read_var_len(<<0::1, b0::7>>), do: [b0, 1]
   defp read_var_len(<<1::1, b0::7, 0::1, b1::7, _::16>>), do: [(b0 <<< 7) + b1, 2]
-  defp read_var_len(<<1::1, b0::7, 1::1, b1::7, 0::1, b2::7, _::8>>), do: [(b0 <<< 14) + (b1 <<< 7) + b2, 3]
+
+  defp read_var_len(<<1::1, b0::7, 1::1, b1::7, 0::1, b2::7, _::8>>),
+    do: [(b0 <<< 14) + (b1 <<< 7) + b2, 3]
 
   defp read_var_len(<<1::1, b0::7, 1::1, b1::7, 1::1, b2::7, 0::1, b3::7>>) do
     [(b0 <<< 21) + (b1 <<< 14) + (b2 <<< 7) + b3, 4]
@@ -399,10 +434,8 @@ defmodule ExMidi.MidiFile do
 
     [
       "MTrk",
-      <<Bitwise.bsr(chunk_size, 24) &&& 255,
-        Bitwise.bsr(chunk_size, 16) &&& 255,
-        Bitwise.bsr(chunk_size, 8) &&& 255,
-        chunk_size &&& 255>>,
+      <<Bitwise.bsr(chunk_size, 24) &&& 255, Bitwise.bsr(chunk_size, 16) &&& 255,
+        Bitwise.bsr(chunk_size, 8) &&& 255, chunk_size &&& 255>>,
       event_bin
     ]
   end
@@ -539,8 +572,8 @@ defmodule ExMidi.MidiFile do
   end
 
   defp var_len(i) when i < 268_435_456 do
-    <<1::1, Bitwise.bsr(i, 21)::7, 1::1, Bitwise.bsr(i, 14)::7, 1::1,
-      Bitwise.bsr(i, 7)::7, 0::1, i::7>>
+    <<1::1, Bitwise.bsr(i, 21)::7, 1::1, Bitwise.bsr(i, 14)::7, 1::1, Bitwise.bsr(i, 7)::7, 0::1,
+      i::7>>
   end
 
   defp var_len(i) do

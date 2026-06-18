@@ -42,9 +42,20 @@ defmodule ExMidi.MidiMessage do
     rt_reset: %{status: 0xFF, value_names: []}
   }
 
-  defstruct type: nil, time: 0, channel: 0, note: 0, velocity: 64, control: 0,
-            value: 0, program: 0, pitch: 0, data: [], frame_type: 0,
-            frame_value: 0, pos: 0, song: 0
+  defstruct type: nil,
+            time: 0,
+            channel: 0,
+            note: 0,
+            velocity: 64,
+            control: 0,
+            value: 0,
+            program: 0,
+            pitch: 0,
+            data: [],
+            frame_type: 0,
+            frame_value: 0,
+            pos: 0,
+            song: 0
 
   @type t :: %__MODULE__{}
 
@@ -63,7 +74,9 @@ defmodule ExMidi.MidiMessage do
       Enum.reduce(spec.value_names, msg, fn name, acc ->
         value = Keyword.get(opts, name, default_value(name))
         # Store channel as 0-based internally
-        value = if name == :channel and is_integer(value) and value > 0, do: value - 1, else: value
+        value =
+          if name == :channel and is_integer(value) and value > 0, do: value - 1, else: value
+
         Map.put(acc, name, value)
       end)
 
@@ -95,15 +108,30 @@ defmodule ExMidi.MidiMessage do
 
     case msg.type do
       :sysex ->
-        data_binary = Enum.reduce(msg.data, <<>>, fn b, acc -> acc <> <<(b &&& 0x7F)>> end)
+        data_binary = Enum.reduce(msg.data, <<>>, fn b, acc -> acc <> <<b &&& 0x7F>> end)
         <<0xF0, data_binary::binary, 0xF7>>
-      :tune_request -> <<0xF6>>
-      :clock -> <<0xF8>>
-      :rt_start -> <<0xFA>>
-      :continue -> <<0xFB>>
-      :rt_stop -> <<0xFC>>
-      :active_sensing -> <<0xFE>>
-      :rt_reset -> <<0xFF>>
+
+      :tune_request ->
+        <<0xF6>>
+
+      :clock ->
+        <<0xF8>>
+
+      :rt_start ->
+        <<0xFA>>
+
+      :continue ->
+        <<0xFB>>
+
+      :rt_stop ->
+        <<0xFC>>
+
+      :active_sensing ->
+        <<0xFE>>
+
+      :rt_reset ->
+        <<0xFF>>
+
       type ->
         spec = Map.get(@message_specs, type)
         status_byte = spec.status ||| ch
@@ -111,9 +139,15 @@ defmodule ExMidi.MidiMessage do
     end
   end
 
-  defp encode_channel_message(:note_off, msg, sb), do: <<sb, msg.note &&& 0x7F, msg.velocity &&& 0x7F>>
-  defp encode_channel_message(:note_on, msg, sb), do: <<sb, msg.note &&& 0x7F, msg.velocity &&& 0x7F>>
-  defp encode_channel_message(:poly_aftertouch, msg, sb), do: <<sb, msg.note &&& 0x7F, msg.value &&& 0x7F>>
+  defp encode_channel_message(:note_off, msg, sb),
+    do: <<sb, msg.note &&& 0x7F, msg.velocity &&& 0x7F>>
+
+  defp encode_channel_message(:note_on, msg, sb),
+    do: <<sb, msg.note &&& 0x7F, msg.velocity &&& 0x7F>>
+
+  defp encode_channel_message(:poly_aftertouch, msg, sb),
+    do: <<sb, msg.note &&& 0x7F, msg.value &&& 0x7F>>
+
   defp encode_channel_message(:cc, msg, sb), do: <<sb, msg.control &&& 0x7F, msg.value &&& 0x7F>>
   defp encode_channel_message(:program_change, msg, sb), do: <<sb, msg.program &&& 0x7F>>
   defp encode_channel_message(:aftertouch, msg, sb), do: <<sb, msg.value &&& 0x7F>>
@@ -142,7 +176,10 @@ defmodule ExMidi.MidiMessage do
   @doc "Encode message to a hex string."
   @spec to_hex(t(), String.t()) :: String.t()
   def to_hex(%__MODULE__{} = msg, sep \\ " ") do
-    msg |> to_bytes() |> :binary.bin_to_list() |> Enum.map_join(sep, &String.pad_leading("#{&1}", 2, "0"))
+    msg
+    |> to_bytes()
+    |> :binary.bin_to_list()
+    |> Enum.map_join(sep, &String.pad_leading(Integer.to_string(&1, 16), 2, "0"))
   end
 
   @doc "Convert message to a human-readable string."
@@ -154,22 +191,45 @@ defmodule ExMidi.MidiMessage do
 
     attrs = if ch != 1, do: attrs ++ ["channel=#{ch}"], else: attrs
 
-    attrs = case msg.type do
-      :note_on -> attrs ++ ["note=#{msg.note}", "velocity=#{msg.velocity}"]
-      :note_off -> attrs ++ ["note=#{msg.note}", "velocity=#{msg.velocity}"]
-      :cc -> attrs ++ ["control=#{msg.control}", "value=#{msg.value}"]
-      :program_change -> attrs ++ ["program=#{msg.program}"]
-      :pitch_bend -> attrs ++ ["pitch=#{msg.pitch}"]
-      :aftertouch -> attrs ++ ["value=#{msg.value}"]
-      :poly_aftertouch -> attrs ++ ["note=#{msg.note}", "value=#{msg.value}"]
-      :sysex ->
-        hex = Enum.map_join(msg.data, " ", &String.pad_leading("#{&1}", 2, "0"))
-        attrs ++ ["data=(#{hex})"]
-      :songpos -> attrs ++ ["pos=#{msg.pos}"]
-      :song_select -> attrs ++ ["song=#{msg.song}"]
-      :quarter_frame -> attrs ++ ["frame_type=#{msg.frame_type}", "frame_value=#{msg.frame_value}"]
-      _ -> attrs
-    end
+    attrs =
+      case msg.type do
+        :note_on ->
+          attrs ++ ["note=#{msg.note}", "velocity=#{msg.velocity}"]
+
+        :note_off ->
+          attrs ++ ["note=#{msg.note}", "velocity=#{msg.velocity}"]
+
+        :cc ->
+          attrs ++ ["control=#{msg.control}", "value=#{msg.value}"]
+
+        :program_change ->
+          attrs ++ ["program=#{msg.program}"]
+
+        :pitch_bend ->
+          attrs ++ ["pitch=#{msg.pitch}"]
+
+        :aftertouch ->
+          attrs ++ ["value=#{msg.value}"]
+
+        :poly_aftertouch ->
+          attrs ++ ["note=#{msg.note}", "value=#{msg.value}"]
+
+        :sysex ->
+          hex = Enum.map_join(msg.data, " ", &String.pad_leading("#{&1}", 2, "0"))
+          attrs ++ ["data=(#{hex})"]
+
+        :songpos ->
+          attrs ++ ["pos=#{msg.pos}"]
+
+        :song_select ->
+          attrs ++ ["song=#{msg.song}"]
+
+        :quarter_frame ->
+          attrs ++ ["frame_type=#{msg.frame_type}", "frame_value=#{msg.frame_value}"]
+
+        _ ->
+          attrs
+      end
 
     attrs = if msg.time != 0, do: attrs ++ ["time=#{msg.time}"], else: attrs
     "MidiMessage(#{type_str} #{Enum.join(attrs, " ")})"

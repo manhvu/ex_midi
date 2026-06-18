@@ -4,12 +4,13 @@ defmodule ExMidiSyxTest do
   alias ExMidi.MidiSyx
 
   test "write/read binary syx file roundtrip" do
-    path = Path.join(System.tmp_dir!(), "ex_midi_syx_test_#{System.unique_integer([:positive])}.syx")
+    path =
+      Path.join(System.tmp_dir!(), "ex_midi_syx_test_#{System.unique_integer([:positive])}.syx")
 
     try do
       messages = [
-        {:midi, {:sys_ex, [0xF0, 0x41, 0x10, 0x42, 0xF7]}},
-        {:midi, {:sys_ex, [0xF0, 0x41, 0x10, 0x43, 0xF7]}}
+        {:midi, {:sys_ex, [0x41, 0x10, 0x42]}},
+        {:midi, {:sys_ex, [0x41, 0x10, 0x43]}}
       ]
 
       assert :ok = MidiSyx.write_file(path, messages)
@@ -21,11 +22,12 @@ defmodule ExMidiSyxTest do
   end
 
   test "write/read plaintext syx file roundtrip" do
-    path = Path.join(System.tmp_dir!(), "ex_midi_syx_test_#{System.unique_integer([:positive])}.syx")
+    path =
+      Path.join(System.tmp_dir!(), "ex_midi_syx_test_#{System.unique_integer([:positive])}.syx")
 
     try do
       messages = [
-        {:midi, {:sys_ex, [0xF0, 0x41, 0x10, 0xF7]}}
+        {:midi, {:sys_ex, [0x41, 0x10, 0x42]}}
       ]
 
       assert :ok = MidiSyx.write_file(path, messages, plaintext: true)
@@ -37,7 +39,8 @@ defmodule ExMidiSyxTest do
   end
 
   test "read empty file returns empty list" do
-    path = Path.join(System.tmp_dir!(), "ex_midi_syx_test_#{System.unique_integer([:positive])}.syx")
+    path =
+      Path.join(System.tmp_dir!(), "ex_midi_syx_test_#{System.unique_integer([:positive])}.syx")
 
     try do
       File.write!(path, "")
