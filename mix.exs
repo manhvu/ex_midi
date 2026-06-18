@@ -11,7 +11,7 @@ defmodule ExMidi.MixProject do
       name: "#{@app}",
       version: @version,
       description:
-        "Batteries-included Elixir MIDI. Message construction, binary encode/decode, Standard MIDI File read/write, SYX support, and streaming parser.",
+        "Elixir MIDI libary. Message construction, binary encode/decode, Standard MIDI File read/write, SYX support, and streaming parser.",
       elixir: "~> 1.19",
       start_permanent: Mix.env() == :prod,
       source_url: @source_url,
